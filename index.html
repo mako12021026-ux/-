@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>趣味旅スケジューラー</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        h1, h2 { text-align: center; color: #2c3e50; }
+
+        .screen { display: none; animation: fadeIn 0.3s; }
+        .active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .menu-btn {
+            display: block; width: 100%; padding: 20px; margin-bottom: 15px;
+            font-size: 18px; font-weight: bold; color: white;
+            border: none; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+
+        .btn-input { background-color: #e67e22; }
+        .btn-schedule { background-color: #27ae60; }
+        .btn-back { background-color: #95a5a6; margin-top: 20px; }
+
+        label { display: block; margin-top: 15px; font-weight: bold; font-size: 14px; }
+        input, select {
+            width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd;
+            border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: white;
+        }
+
+        .status-container { display: flex; gap: 10px; margin-top: 5px; }
+        .status-option {
+            flex: 1; padding: 12px; text-align: center; border: 2px solid #ddd;
+            border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; color: #777;
+        }
+        .status-option.selected { border-color: #3498db; background: #3498db; color: white; }
+        .status-option.selected.unbooked { background-color: #e74c3c; border-color: #e74c3c; }
+
+        .trip-card {
+            background: white; padding: 15px; border-radius: 10px; margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative;
+        }
+        .trip-date { font-size: 0.9em; color: #e67e22; font-weight: bold; margin-bottom: 5px; }
+        .trip-dest { font-size: 1.2em; font-weight: bold; color: #2c3e50; }
+        .trip-detail { font-size: 0.9em; margin-top: 5px; padding-left: 10px; border-left: 3px solid #3498db; }
+        
+        .status-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: bold; margin-left: 5px; color: white; vertical-align: middle;
+        }
+        .status-booked { background-color: #3498db; }
+        .status-unbooked { background-color: #e74c3c; }
+
+        .action-btns { display: flex; gap: 10px; margin-top: 10px; justify-content: flex-end; }
+        .edit-btn { background: #3498db; color: white; border: none; padding: 5px 15px; border-radius: 5px; font-size: 12px; }
+        .delete-btn { background: #e74c3c; color: white; border: none; padding: 5px 15px; border-radius: 5px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div id="homeScreen" class="screen active">
+        <h1>遠征マネージャー 🐎</h1>
+        <button class="menu-btn btn-input" onclick="prepareNewTrip()">✏️ 予定を入力</button>
+        <button class="menu-btn btn-schedule" onclick="showScreen('scheduleScreen')">📅 スケジュール確認</button>
+    </div>
+
+    <div id="inputScreen" class="screen">
+        <h2 id="inputTitle">予定の登録</h2>
+        <input type="hidden" id="editId">
+        
+        <label>出発日</label><input type="date" id="inputDateStart">
+        <label>帰宅日</label><input type="date" id="inputDateEnd">
+        <label>行く場所</label>
+        <select id="inputPlace">
+            <option value="京都">京都</option><option value="阪神">阪神</option>
+            <option value="中山">中山</option><option value="東京">東京</option><option value="小倉">小倉</option>
+        </select>
+        <label>ホテル名</label><input type="text" id="inputHotel" placeholder="例: 駅前のホテル">
+        <label>交通手段</label>
+        <select id="inputTransport">
+            <option value="新幹線">新幹線</option><option value="在来線">在来線</option>
+            <option value="バス">バス</option><option value="夜行バス">夜行バス</option>
+        </select>
+        <label>予約状況</label>
+        <div class="status-container">
+            <div id="optUnbooked" class="status-option unbooked selected" onclick="setStatus('未予約')">未予約</div>
+            <div id="optBooked" class="status-option booked" onclick="setStatus('予約済')">予約済</div>
+        </div>
+        <button id="saveBtn" class="menu-btn" style="margin-top: 25px; background-color: #34495e;" onclick="saveTrip()">保存する</button>
+        <button class="menu-btn btn-back" onclick="showScreen('homeScreen')">戻る</button>
+    </div>
+
+    <div id="scheduleScreen" class="screen">
+        <h2>スケジュール一覧</h2>
+        <div id="scheduleList"></div>
+        <p id="noDataMsg" style="text-align:center; color:#999;">予定がありません</p>
+        <button class="menu-btn btn-back" onclick="showScreen('homeScreen')">戻る</button>
+    </div>
+
+    <script>
+        let trips = JSON.parse(localStorage.getItem('myTrips')) || [];
+        let currentStatus = '未予約';
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if(screenId === 'scheduleScreen') renderSchedule();
+        }
+
+        function setStatus(status) {
+            currentStatus = status;
+            document.getElementById('optUnbooked').classList.toggle('selected', status === '未予約');
+            document.getElementById('optBooked').classList.toggle('selected', status === '予約済');
+        }
+
+        // 新規作成の準備
+        function prepareNewTrip() {
+            document.getElementById('inputTitle').innerText = "予定の登録";
+            document.getElementById('editId').value = "";
+            document.getElementById('inputDateStart').value = "";
+            document.getElementById('inputDateEnd').value = "";
+            document.getElementById('inputHotel').value = "";
+            setStatus('未予約');
+            showScreen('inputScreen');
+        }
+
+        // 編集の準備
+        function editTrip(id) {
+            const trip = trips.find(t => t.id === id);
+            if (!trip) return;
+
+            document.getElementById('inputTitle').innerText = "予定を編集";
+            document.getElementById('editId').value = trip.id;
+            document.getElementById('inputDateStart').value = trip.dateStart;
+            document.getElementById('inputDateEnd').value = trip.dateEnd || "";
+            document.getElementById('inputPlace').value = trip.place;
+            document.getElementById('inputHotel').value = trip.hotel;
+            document.getElementById('inputTransport').value = trip.transport;
+            setStatus(trip.status);
+            
+            showScreen('inputScreen');
+        }
+
+        function saveTrip() {
+            const editId = document.getElementById('editId').value;
+            const dateStart = document.getElementById('inputDateStart').value;
+            const dateEnd = document.getElementById('inputDateEnd').value;
+            const place = document.getElementById('inputPlace').value;
+            const hotel = document.getElementById('inputHotel').value;
+            const transport = document.getElementById('inputTransport').value;
+
+            if(!dateStart) { alert("出発日を入力してください"); return; }
+
+            const tripData = { 
+                id: editId ? parseInt(editId) : Date.now(), 
+                dateStart, dateEnd, place, hotel, transport, status: currentStatus 
+            };
+
+            if (editId) {
+                // 更新
+                const index = trips.findIndex(t => t.id === parseInt(editId));
+                trips[index] = tripData;
+            } else {
+                // 新規追加
+                trips.push(tripData);
+            }
+
+            trips.sort((a, b) => new Date(a.dateStart) - new Date(b.dateStart));
+            localStorage.setItem('myTrips', JSON.stringify(trips));
+            
+            alert('保存しました！');
+            showScreen('scheduleScreen');
+        }
+
+        function renderSchedule() {
+            const listContainer = document.getElementById('scheduleList');
+            const noDataMsg = document.getElementById('noDataMsg');
+            listContainer.innerHTML = '';
+
+            if (trips.length === 0) {
+                noDataMsg.style.display = 'block';
+                return;
+            }
+            noDataMsg.style.display = 'none';
+
+            trips.forEach(trip => {
+                const card = document.createElement('div');
+                card.className = 'trip-card';
+                const statusClass = trip.status === '予約済' ? 'status-booked' : 'status-unbooked';
+                let dateDisplay = trip.dateStart;
+                if(trip.dateEnd && trip.dateEnd !== trip.dateStart) dateDisplay += ` 〜 ${trip.dateEnd}`;
+
+                card.innerHTML = `
+                    <div class="trip-date">📅 ${dateDisplay}</div>
+                    <div class="trip-dest">📍 ${trip.place} <span class="status-badge ${statusClass}">${trip.status}</span></div>
+                    <div class="trip-detail">🏨 <b>ホテル:</b> ${trip.hotel || 'なし'}</div>
+                    <div class="trip-detail">🚄 <b>交通:</b> ${trip.transport}</div>
+                    <div class="action-btns">
+                        <button class="edit-btn" onclick="editTrip(${trip.id})">編集</button>
+                        <button class="delete-btn" onclick="deleteTrip(${trip.id})">削除</button>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function deleteTrip(id) {
+            if(confirm('この予定を削除しますか？')) {
+                trips = trips.filter(t => t.id !== id);
+                localStorage.setItem('myTrips', JSON.stringify(trips));
+                renderSchedule();
+            }
+        }
+    </script>
+</body>
+</html>
