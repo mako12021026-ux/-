@@ -3,227 +3,450 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>趣味旅スケジューラー</title>
+    <title>遠征＆出走馬マネージャー Pro</title>
     <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --secondary: #e67e22; /* 遠征スケジュール用のオレンジ */
+            --success: #27ae60;
+            --bg: #f0f4f8;
+            --text: #2c3e50;
+            --shadow: 0 10px 25px rgba(0,0,0,0.08);
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background-color: #f4f7f6;
-            color: #333;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
             margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            min-height: 100vh;
             padding: 20px;
             box-sizing: border-box;
         }
 
-        h1, h2 { text-align: center; color: #2c3e50; }
+        /* --- ホーム画面 --- */
+        #homeScreen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90vh;
+        }
+        #homeScreen.active { display: flex; }
 
-        .screen { display: none; animation: fadeIn 0.3s; }
-        .active { display: block; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+        .home-header {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .home-header h1 {
+            font-size: 28px;
+            margin: 0;
+            background: linear-gradient(135deg, #2c3e50, #4b6cb7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+        .home-header p {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-top: 8px;
         }
 
-        .menu-btn {
-            display: block; width: 100%; padding: 20px; margin-bottom: 15px;
-            font-size: 18px; font-weight: bold; color: white;
-            border: none; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        .home-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .tile-btn {
+            background: white;
+            border: none;
+            border-radius: 24px;
+            padding: 25px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
             cursor: pointer;
         }
-
-        .btn-input { background-color: #e67e22; }
-        .btn-schedule { background-color: #27ae60; }
-        .btn-back { background-color: #95a5a6; margin-top: 20px; }
-
-        label { display: block; margin-top: 15px; font-weight: bold; font-size: 14px; }
-        input, select {
-            width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd;
-            border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: white;
-        }
-
-        .status-container { display: flex; gap: 10px; margin-top: 5px; }
-        .status-option {
-            flex: 1; padding: 12px; text-align: center; border: 2px solid #ddd;
-            border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; color: #777;
-        }
-        .status-option.selected { border-color: #3498db; background: #3498db; color: white; }
-        .status-option.selected.unbooked { background-color: #e74c3c; border-color: #e74c3c; }
-
-        .trip-card {
-            background: white; padding: 15px; border-radius: 10px; margin-bottom: 15px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative;
-        }
-        .trip-date { font-size: 0.9em; color: #e67e22; font-weight: bold; margin-bottom: 5px; }
-        .trip-dest { font-size: 1.2em; font-weight: bold; color: #2c3e50; }
-        .trip-detail { font-size: 0.9em; margin-top: 5px; padding-left: 10px; border-left: 3px solid #3498db; }
+        .tile-btn:active { transform: scale(0.95); }
         
-        .status-badge {
-            display: inline-block; padding: 2px 8px; border-radius: 4px;
-            font-size: 11px; font-weight: bold; margin-left: 5px; color: white; vertical-align: middle;
+        .tile-btn .icon {
+            font-size: 32px;
+            margin-bottom: 12px;
         }
-        .status-booked { background-color: #3498db; }
-        .status-unbooked { background-color: #e74c3c; }
+        .tile-btn span {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--text);
+        }
 
-        .action-btns { display: flex; gap: 10px; margin-top: 10px; justify-content: flex-end; }
-        .edit-btn { background: #3498db; color: white; border: none; padding: 5px 15px; border-radius: 5px; font-size: 12px; }
-        .delete-btn { background: #e74c3c; color: white; border: none; padding: 5px 15px; border-radius: 5px; font-size: 12px; }
+        .tile-full {
+            grid-column: span 2;
+            flex-direction: row;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            padding: 20px;
+        }
+        .tile-full .icon { margin-bottom: 0; margin-right: 15px; }
+        .tile-full span { color: white; font-size: 16px; }
+
+        /* ホーム画面の「遠征を入力」と「馬の管理」を青系で統一 */
+        .tile-trip { border-bottom: 5px solid var(--primary); }
+        .tile-horse { border-bottom: 5px solid var(--primary-dark); }
+
+        /* --- 各種画面 --- */
+        .screen { display: none; animation: fadeIn 0.4s ease-out; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { font-size: 20px; margin-bottom: 25px; text-align: center; font-weight: 800; }
+
+        .menu-btn {
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; padding: 18px; margin-bottom: 16px;
+            font-size: 16px; font-weight: 600; color: white;
+            border: none; border-radius: 16px; cursor: pointer;
+        }
+        /* 保存ボタンやメニューボタンを青に統一 */
+        .btn-main-color { background: var(--primary); }
+        .btn-list { background: var(--success); }
+        .btn-back { background: #dfe6e9; color: #636e72; margin-top: 30px; }
+
+        label { display: block; margin-top: 20px; font-size: 12px; font-weight: bold; color: #7f8c8d; }
+        input, select {
+            width: 100%; padding: 14px; margin-top: 8px; border: 1px solid #e0e6ed;
+            border-radius: 12px; font-size: 16px; box-sizing: border-box; background: white;
+        }
+
+        .status-container { display: flex; gap: 10px; margin-top: 10px; }
+        .status-option {
+            flex: 1; padding: 12px; text-align: center; border: 1px solid #e0e6ed;
+            border-radius: 12px; cursor: pointer; font-weight: bold; color: #bdc3c7; font-size: 13px;
+        }
+        .status-option.selected { border-color: var(--primary); background: var(--primary); color: white; }
+
+        .card {
+            background: white; padding: 20px; border-radius: 20px; margin-bottom: 15px;
+            box-shadow: var(--shadow);
+        }
+        /* スケジュール一覧の日付はオレンジのまま */
+        .card-date { color: var(--secondary); font-weight: 800; font-size: 12px; }
+        .card-title { font-size: 18px; font-weight: bold; margin: 5px 0; }
+        .card-subtext { font-size: 14px; color: #7f8c8d; }
+
+        .badge {
+            display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px;
+            font-weight: bold; margin-left: 5px;
+        }
+        .badge-ok { background-color: #ebf5fb; color: #3498db; }
+        .badge-no { background-color: #f4f6f7; color: #bdc3c7; }
+
+        .horse-info { 
+            color: #d35400; font-weight: bold; background: #fff5e6; 
+            padding: 10px; border-radius: 12px; margin-top: 10px; font-size: 14px;
+        }
+
+        .action-btns { display: flex; gap: 12px; margin-top: 15px; justify-content: flex-end; }
+        .edit-btn, .delete-btn { background: none; border: none; font-weight: bold; cursor: pointer; font-size: 13px; }
+        .edit-btn { color: var(--primary); }
+        .delete-btn { color: #e74c3c; }
     </style>
 </head>
 <body>
 
+<div class="container">
     <div id="homeScreen" class="screen active">
-        <h1>遠征マネージャー 🐎</h1>
-        <button class="menu-btn btn-input" onclick="prepareNewTrip()">✏️ 予定を入力</button>
-        <button class="menu-btn btn-schedule" onclick="showScreen('scheduleScreen')">📅 スケジュール確認</button>
+        <div class="home-header">
+            <h1>Trip & Horse</h1>
+            <p>遠征と出走馬のマネジメント</p>
+        </div>
+        
+        <div class="home-grid">
+            <button class="tile-btn tile-trip" onclick="prepareNewTrip()">
+                <div class="icon">✏️</div>
+                <span>遠征を入力</span>
+            </button>
+            <button class="tile-btn tile-horse" onclick="showScreen('horseMenuScreen')">
+                <div class="icon">🐴</div>
+                <span>馬の管理</span>
+            </button>
+            <button class="tile-btn tile-full" onclick="showScreen('scheduleScreen')">
+                <div class="icon">📅</div>
+                <span>スケジュールを確認</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="horseMenuScreen" class="screen">
+        <h2>馬の管理</h2>
+        <button class="menu-btn btn-main-color" onclick="prepareNewHorse()">📝 新しく入力する</button>
+        <button class="menu-btn btn-list" onclick="showScreen('horseListScreen')">📋 登録馬の確認</button>
+        <button class="menu-btn btn-back" onclick="showScreen('homeScreen')">戻る</button>
+    </div>
+
+    <div id="horseInputScreen" class="screen">
+        <h2 id="horseTitle">出走予定馬の登録</h2>
+        <input type="hidden" id="editHorseId">
+        <label>馬名</label><input type="text" id="inputHorseName" placeholder="馬名を入力">
+        <label>レース名</label><input type="text" id="inputRaceName" placeholder="レース名を入力">
+        <label>日程</label><input type="date" id="inputHorseDate">
+        <label>場所</label>
+        <select id="inputHorsePlace">
+            <option value="京都">京都</option><option value="阪神">阪神</option>
+            <option value="中山">中山</option><option value="東京">東京</option><option value="小倉">小倉</option>
+        </select>
+        <label>コース</label>
+        <select id="inputCourseType" onchange="updateDistanceOptions()">
+            <option value="芝">芝</option>
+            <option value="ダート">ダート</option>
+        </select>
+        <label>距離</label>
+        <select id="inputDistance"></select>
+        <button class="menu-btn btn-main-color" style="margin-top:30px;" onclick="saveHorse()">保存する</button>
+        <button class="menu-btn btn-back" onclick="showScreen('horseMenuScreen')">戻る</button>
+    </div>
+
+    <div id="horseListScreen" class="screen">
+        <h2>登録馬一覧</h2>
+        <div id="horseListContents"></div>
+        <button class="menu-btn btn-back" onclick="showScreen('horseMenuScreen')">戻る</button>
     </div>
 
     <div id="inputScreen" class="screen">
-        <h2 id="inputTitle">予定の登録</h2>
+        <h2 id="inputTitle">遠征の登録</h2>
         <input type="hidden" id="editId">
-        
         <label>出発日</label><input type="date" id="inputDateStart">
         <label>帰宅日</label><input type="date" id="inputDateEnd">
-        <label>行く場所</label>
+        <label>目的地</label>
         <select id="inputPlace">
             <option value="京都">京都</option><option value="阪神">阪神</option>
             <option value="中山">中山</option><option value="東京">東京</option><option value="小倉">小倉</option>
         </select>
-        <label>ホテル名</label><input type="text" id="inputHotel" placeholder="例: 駅前のホテル">
+        <label>ホテル名</label><input type="text" id="inputHotel">
+        <div class="status-container">
+            <div id="hotelUnbooked" class="status-option selected" onclick="setHotelStatus('未予約')">予約: 未</div>
+            <div id="hotelBooked" class="status-option" onclick="setHotelStatus('予約済')">予約: 済</div>
+        </div>
         <label>交通手段</label>
         <select id="inputTransport">
-            <option value="新幹線">新幹線</option><option value="在来線">在来線</option>
-            <option value="バス">バス</option><option value="夜行バス">夜行バス</option>
+            <option value="新幹線">新幹線</option><option value="在来線">在来線</option><option value="バス">バス</option><option value="夜行バス">夜行バス</option>
         </select>
-        <label>予約状況</label>
         <div class="status-container">
-            <div id="optUnbooked" class="status-option unbooked selected" onclick="setStatus('未予約')">未予約</div>
-            <div id="optBooked" class="status-option booked" onclick="setStatus('予約済')">予約済</div>
+            <div id="transUnbooked" class="status-option selected" onclick="setTransStatus('未予約')">予約: 未</div>
+            <div id="transBooked" class="status-option" onclick="setTransStatus('予約済')">予約: 済</div>
         </div>
-        <button id="saveBtn" class="menu-btn" style="margin-top: 25px; background-color: #34495e;" onclick="saveTrip()">保存する</button>
+        <button class="menu-btn btn-main-color" style="margin-top:30px;" onclick="saveTrip()">保存する</button>
         <button class="menu-btn btn-back" onclick="showScreen('homeScreen')">戻る</button>
     </div>
 
     <div id="scheduleScreen" class="screen">
         <h2>スケジュール一覧</h2>
         <div id="scheduleList"></div>
-        <p id="noDataMsg" style="text-align:center; color:#999;">予定がありません</p>
         <button class="menu-btn btn-back" onclick="showScreen('homeScreen')">戻る</button>
     </div>
+</div>
 
-    <script>
-        let trips = JSON.parse(localStorage.getItem('myTrips')) || [];
-        let currentStatus = '未予約';
+<script>
+    // 機能ロジック（変更なし）
+    let trips = JSON.parse(localStorage.getItem('myTrips')) || [];
+    let horses = JSON.parse(localStorage.getItem('myHorses')) || [];
+    let currentHotelStatus = '未予約';
+    let currentTransStatus = '未予約';
 
-        function showScreen(screenId) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(screenId).classList.add('active');
-            if(screenId === 'scheduleScreen') renderSchedule();
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'scheduleScreen') renderSchedule();
+        if(id === 'horseListScreen') renderHorseList();
+    }
+
+    function getDayOfWeek(dateString) {
+        const days = ['日曜', '月曜', '火曜', '水曜', '木曜', '金曜', '土曜'];
+        const date = new Date(dateString);
+        return days[date.getDay()];
+    }
+
+    function setHotelStatus(s) {
+        currentHotelStatus = s;
+        document.getElementById('hotelUnbooked').classList.toggle('selected', s==='未予約');
+        document.getElementById('hotelBooked').classList.toggle('selected', s==='予約済');
+    }
+    function setTransStatus(s) {
+        currentTransStatus = s;
+        document.getElementById('transUnbooked').classList.toggle('selected', s==='未予約');
+        document.getElementById('transBooked').classList.toggle('selected', s==='予約済');
+    }
+
+    function updateDistanceOptions() {
+        const type = document.getElementById('inputCourseType').value;
+        const distSelect = document.getElementById('inputDistance');
+        distSelect.innerHTML = '';
+        const options = type === '芝' 
+            ? ['1200m','1400m','1600m','1800m','2000m','2200m','2300m','2400m','2500m','2600m','3000m','3200m']
+            : ['1200m','1300m','1400m','1600m','1700m','1800m','1900m','2000m','2100m','2400m'];
+        options.forEach(d => {
+            const op = document.createElement('option');
+            op.value = d; op.innerText = d;
+            distSelect.appendChild(op);
+        });
+    }
+
+    function prepareNewHorse() {
+        document.getElementById('horseTitle').innerText = "出走予定馬の登録";
+        document.getElementById('editHorseId').value = "";
+        document.getElementById('inputHorseName').value = "";
+        document.getElementById('inputRaceName').value = "";
+        updateDistanceOptions();
+        showScreen('horseInputScreen');
+    }
+
+    function saveHorse() {
+        const id = document.getElementById('editHorseId').value;
+        const horseData = {
+            id: id ? parseInt(id) : Date.now(),
+            name: document.getElementById('inputHorseName').value,
+            race: document.getElementById('inputRaceName').value || '未定',
+            date: document.getElementById('inputHorseDate').value,
+            place: document.getElementById('inputHorsePlace').value,
+            type: document.getElementById('inputCourseType').value,
+            dist: document.getElementById('inputDistance').value
+        };
+        if(!horseData.name || !horseData.date) return alert("馬名と日程を入力してください");
+        if(id) {
+            const idx = horses.findIndex(h => h.id === parseInt(id));
+            horses[idx] = horseData;
+        } else {
+            horses.push(horseData);
         }
+        localStorage.setItem('myHorses', JSON.stringify(horses));
+        alert("保存しました");
+        showScreen('horseMenuScreen');
+    }
 
-        function setStatus(status) {
-            currentStatus = status;
-            document.getElementById('optUnbooked').classList.toggle('selected', status === '未予約');
-            document.getElementById('optBooked').classList.toggle('selected', status === '予約済');
+    function renderHorseList() {
+        const container = document.getElementById('horseListContents');
+        container.innerHTML = '';
+        horses.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(h => {
+            const day = getDayOfWeek(h.date);
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                <div class="card-date">${h.date} (${day})</div>
+                <div class="card-title">🏇 ${h.name}</div>
+                <div class="card-subtext">${h.place} / ${h.race} / ${h.type}${h.dist}</div>
+                <div class="action-btns">
+                    <button class="delete-btn" onclick="deleteHorse(${h.id})">削除</button>
+                </div>`;
+            container.appendChild(div);
+        });
+    }
+
+    function deleteHorse(id) {
+        if(confirm("削除しますか？")) {
+            horses = horses.filter(h => h.id !== id);
+            localStorage.setItem('myHorses', JSON.stringify(horses));
+            renderHorseList();
         }
+    }
 
-        // 新規作成の準備
-        function prepareNewTrip() {
-            document.getElementById('inputTitle').innerText = "予定の登録";
-            document.getElementById('editId').value = "";
-            document.getElementById('inputDateStart').value = "";
-            document.getElementById('inputDateEnd').value = "";
-            document.getElementById('inputHotel').value = "";
-            setStatus('未予約');
-            showScreen('inputScreen');
+    function prepareNewTrip() {
+        document.getElementById('editId').value = "";
+        document.getElementById('inputDateStart').value = "";
+        document.getElementById('inputDateEnd').value = "";
+        document.getElementById('inputHotel').value = "";
+        setHotelStatus('未予約');
+        setTransStatus('未予約');
+        showScreen('inputScreen');
+    }
+
+    function saveTrip() {
+        const id = document.getElementById('editId').value;
+        const tripData = {
+            id: id ? parseInt(id) : Date.now(),
+            dateStart: document.getElementById('inputDateStart').value,
+            dateEnd: document.getElementById('inputDateEnd').value,
+            place: document.getElementById('inputPlace').value,
+            hotel: document.getElementById('inputHotel').value,
+            hotelStatus: currentHotelStatus,
+            transport: document.getElementById('inputTransport').value,
+            transStatus: currentTransStatus
+        };
+        if(!tripData.dateStart) return alert("出発日を入力してください");
+        if(id) {
+            const idx = trips.findIndex(t => t.id === parseInt(id));
+            trips[idx] = tripData;
+        } else {
+            trips.push(tripData);
         }
+        localStorage.setItem('myTrips', JSON.stringify(trips));
+        showScreen('scheduleScreen');
+    }
 
-        // 編集の準備
-        function editTrip(id) {
-            const trip = trips.find(t => t.id === id);
-            if (!trip) return;
-
-            document.getElementById('inputTitle').innerText = "予定を編集";
-            document.getElementById('editId').value = trip.id;
-            document.getElementById('inputDateStart').value = trip.dateStart;
-            document.getElementById('inputDateEnd').value = trip.dateEnd || "";
-            document.getElementById('inputPlace').value = trip.place;
-            document.getElementById('inputHotel').value = trip.hotel;
-            document.getElementById('inputTransport').value = trip.transport;
-            setStatus(trip.status);
-            
-            showScreen('inputScreen');
-        }
-
-        function saveTrip() {
-            const editId = document.getElementById('editId').value;
-            const dateStart = document.getElementById('inputDateStart').value;
-            const dateEnd = document.getElementById('inputDateEnd').value;
-            const place = document.getElementById('inputPlace').value;
-            const hotel = document.getElementById('inputHotel').value;
-            const transport = document.getElementById('inputTransport').value;
-
-            if(!dateStart) { alert("出発日を入力してください"); return; }
-
-            const tripData = { 
-                id: editId ? parseInt(editId) : Date.now(), 
-                dateStart, dateEnd, place, hotel, transport, status: currentStatus 
-            };
-
-            if (editId) {
-                // 更新
-                const index = trips.findIndex(t => t.id === parseInt(editId));
-                trips[index] = tripData;
-            } else {
-                // 新規追加
-                trips.push(tripData);
-            }
-
-            trips.sort((a, b) => new Date(a.dateStart) - new Date(b.dateStart));
-            localStorage.setItem('myTrips', JSON.stringify(trips));
-            
-            alert('保存しました！');
-            showScreen('scheduleScreen');
-        }
-
-        function renderSchedule() {
-            const listContainer = document.getElementById('scheduleList');
-            const noDataMsg = document.getElementById('noDataMsg');
-            listContainer.innerHTML = '';
-
-            if (trips.length === 0) {
-                noDataMsg.style.display = 'block';
-                return;
-            }
-            noDataMsg.style.display = 'none';
-
-            trips.forEach(trip => {
-                const card = document.createElement('div');
-                card.className = 'trip-card';
-                const statusClass = trip.status === '予約済' ? 'status-booked' : 'status-unbooked';
-                let dateDisplay = trip.dateStart;
-                if(trip.dateEnd && trip.dateEnd !== trip.dateStart) dateDisplay += ` 〜 ${trip.dateEnd}`;
-
-                card.innerHTML = `
-                    <div class="trip-date">📅 ${dateDisplay}</div>
-                    <div class="trip-dest">📍 ${trip.place} <span class="status-badge ${statusClass}">${trip.status}</span></div>
-                    <div class="trip-detail">🏨 <b>ホテル:</b> ${trip.hotel || 'なし'}</div>
-                    <div class="trip-detail">🚄 <b>交通:</b> ${trip.transport}</div>
-                    <div class="action-btns">
-                        <button class="edit-btn" onclick="editTrip(${trip.id})">編集</button>
-                        <button class="delete-btn" onclick="deleteTrip(${trip.id})">削除</button>
-                    </div>
-                `;
-                listContainer.appendChild(card);
+    function renderSchedule() {
+        const container = document.getElementById('scheduleList');
+        container.innerHTML = '';
+        trips.sort((a,b) => new Date(a.dateStart) - new Date(b.dateStart)).forEach(t => {
+            const matchHorses = horses.filter(h => {
+                const hDate = new Date(h.date);
+                const sDate = new Date(t.dateStart);
+                const eDate = t.dateEnd ? new Date(t.dateEnd) : sDate;
+                return hDate >= sDate && hDate <= eDate;
             });
-        }
 
-        function deleteTrip(id) {
-            if(confirm('この予定を削除しますか？')) {
-                trips = trips.filter(t => t.id !== id);
-                localStorage.setItem('myTrips', JSON.stringify(trips));
-                renderSchedule();
-            }
+            const hBadge = t.hotelStatus === '予約済' ? '<span class="badge badge-ok">済</span>' : '<span class="badge badge-no">未</span>';
+            const tBadge = t.transStatus === '予約済' ? '<span class="badge badge-ok">済</span>' : '<span class="badge badge-no">未</span>';
+
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                <div class="card-date">${t.dateStart}${t.dateEnd ? ' 〜 '+t.dateEnd : ''}</div>
+                <div class="card-title">📍 ${t.place}</div>
+                <div class="card-subtext">🏨 ホテル: ${t.hotel || '未定'} ${hBadge}</div>
+                <div class="card-subtext">🚄 交通: ${t.transport} ${tBadge}</div>
+                ${matchHorses.map(h => {
+                    const day = getDayOfWeek(h.date);
+                    return `<div class="horse-info">🐎 出走予定: ${h.name} (${day}${h.place})</div>`;
+                }).join('')}
+                <div class="action-btns">
+                    <button class="edit-btn" onclick="editTrip(${t.id})">編集</button>
+                    <button class="delete-btn" onclick="deleteTrip(${t.id})">削除</button>
+                </div>`;
+            container.appendChild(div);
+        });
+    }
+
+    function editTrip(id) {
+        const t = trips.find(x => x.id === id);
+        document.getElementById('editId').value = t.id;
+        document.getElementById('inputDateStart').value = t.dateStart;
+        document.getElementById('inputDateEnd').value = t.dateEnd || "";
+        document.getElementById('inputPlace').value = t.place;
+        document.getElementById('inputHotel').value = t.hotel;
+        setHotelStatus(t.hotelStatus || '未予約');
+        setTransStatus(t.transStatus || '未予約');
+        showScreen('inputScreen');
+    }
+
+    function deleteTrip(id) {
+        if(confirm("削除しますか？")) {
+            trips = trips.filter(t => t.id !== id);
+            localStorage.setItem('myTrips', JSON.stringify(trips));
+            renderSchedule();
         }
-    </script>
+    }
+</script>
+
 </body>
 </html>
